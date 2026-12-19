@@ -4,6 +4,11 @@
 
 安装时，仓库填 `pangjiazuo/sunnypilot`，分支填 `mondeo-sport-cn-2025`。装好以后，在车型列表里选 **Ford Mondeo Sport 2025** 就行。
 
+## 想看代码，从哪里找？
+
+- **看车型适配**：点进 [opendbc_repo](./opendbc_repo)，就是安装分支实际用的那一版车型代码。想按文件找，可以先看[蒙迪欧车型文件说明](https://github.com/pangjiazuo/sunnypilot/tree/mondeo-opendbc#readme)。
+- **看 Panda 固件**：[panda](./panda) 里是固件源码；设备启动后怎么检查固件、什么时候刷写，看 [pandad.py](./selfdrive/pandad/pandad.py)。
+
 ## 声明
 
 仅供研究使用，请勿在公共道路上使用。
