@@ -21,11 +21,16 @@
 #define FORD_MAIN_BUS 0U
 #define FORD_CAM_BUS  2U
 
+static bool ford_mondeo_speed_counter = false;
+
 static uint8_t ford_get_counter(const CANPacket_t *msg) {
   uint8_t cnt = 0;
   if (msg->addr == FORD_BrakeSysFeatures) {
     // Signal: VehVActlBrk_No_Cnt
     cnt = (msg->data[2] >> 2) & 0xFU;
+    if (ford_mondeo_speed_counter) {
+      cnt >>= 1;
+    }
   } else if (msg->addr == FORD_Yaw_Data_FD1) {
     // Signal: VehRollYaw_No_Cnt
     cnt = msg->data[5];
@@ -69,7 +74,7 @@ static uint32_t ford_compute_checksum(const CANPacket_t *msg) {
 static bool ford_get_quality_flag_valid(const CANPacket_t *msg) {
   bool valid = false;
   if (msg->addr == FORD_BrakeSysFeatures) {
-    valid = (msg->data[2] >> 6) == 0x3U;           // VehVActlBrk_D_Qf
+    valid = ((msg->data[2] >> 6) == 0x3U) && (!ford_mondeo_speed_counter || ((msg->data[2] & 4U) == 0U));           // VehVActlBrk_D_Qf
   } else if (msg->addr == FORD_EngVehicleSpThrottle2) {
     valid = ((msg->data[4] >> 5) & 0x3U) == 0x3U;  // VehVActlEng_D_Qf
   } else if (msg->addr == FORD_Yaw_Data_FD1) {
@@ -303,6 +308,19 @@ static safety_config ford_init(uint16_t param) {
     {.msg = {{FORD_DesiredTorqBrk, 0, 8, 50U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
     {.msg = {{FORD_Steering_Data_FD1, 0, 8, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
   };
+  static RxCheck ford_mondeo_rx_checks[] = {
+    {.msg = {{FORD_BrakeSysFeatures, 0, 8, 50U, .max_counter = 7U}, { 0 }, { 0 }}},
+    // FORD_EngVehicleSpThrottle2 has a counter that either randomly skips or by 2, likely ECU bug
+    // Some hybrid models also experience a bug where this checksum mismatches for one or two frames under heavy acceleration with ACC
+    // It has been confirmed that the Bronco Sport's camera only disallows ACC for bad quality flags, not counters or checksums, so we match that
+    {.msg = {{FORD_EngVehicleSpThrottle2, 0, 8, 50U, .ignore_checksum = true, .ignore_counter = true}, { 0 }, { 0 }}},
+    {.msg = {{FORD_Yaw_Data_FD1, 0, 8, 100U, .max_counter = 255U}, { 0 }, { 0 }}},
+    // These messages have no counter or checksum
+    {.msg = {{FORD_EngBrakeData, 0, 8, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    {.msg = {{FORD_EngVehicleSpThrottle, 0, 8, 100U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    {.msg = {{FORD_DesiredTorqBrk, 0, 8, 50U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+    {.msg = {{FORD_Steering_Data_FD1, 0, 8, 10U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
+  };
 
   #define FORD_COMMON_TX_MSGS \
     {FORD_Steering_Data_FD1, 0, 8, .check_relay = false}, \
@@ -336,6 +354,10 @@ static safety_config ford_init(uint16_t param) {
   const uint16_t FORD_PARAM_CANFD = 2;
   const bool ford_canfd = GET_FLAG(param, FORD_PARAM_CANFD);
 
+  // 蒙迪欧车速帧按偶数循环，其他车型保留原计数规则。
+  const uint16_t FORD_PARAM_MONDEO_RX = 4U;
+  ford_mondeo_speed_counter = ford_canfd && GET_FLAG(param, FORD_PARAM_MONDEO_RX);
+
   bool ford_longitudinal = false;
 
 #ifdef ALLOW_DEBUG
@@ -353,6 +375,10 @@ static safety_config ford_init(uint16_t param) {
   } else {
     ret = ford_longitudinal ? BUILD_SAFETY_CFG(ford_rx_checks, FORD_LONG_TX_MSGS) : \
                               BUILD_SAFETY_CFG(ford_rx_checks, FORD_STOCK_TX_MSGS);
+  }
+  if (ford_mondeo_speed_counter) {
+    ret.rx_checks = ford_mondeo_rx_checks;
+    ret.rx_checks_len = sizeof(ford_mondeo_rx_checks) / sizeof(ford_mondeo_rx_checks[0]);
   }
   return ret;
 }

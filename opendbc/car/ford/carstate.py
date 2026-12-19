@@ -2,7 +2,7 @@ from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.ford.fordcan import CanBus
-from opendbc.car.ford.values import DBC, CarControllerParams, FordFlags
+from opendbc.car.ford.values import CAR, DBC, CarControllerParams, FordFlags
 from opendbc.car.interfaces import CarStateBase
 
 from opendbc.sunnypilot.car.ford.mads import MadsCarState
@@ -10,6 +10,16 @@ from opendbc.sunnypilot.car.ford.mads import MadsCarState
 ButtonType = structs.CarState.ButtonEvent.Type
 GearShifter = structs.CarState.GearShifter
 TransmissionType = structs.CarParams.TransmissionType
+
+
+def mondeo_blindspot_blocked(parser, side):
+  msg = f"Side_Detect_{side[0]}_Stat"
+  alert = f"SodDetct{side}_D_Stat"
+  values = parser.vl[msg]
+  stamp = parser.ts_nanos[msg][alert]
+  # 原车每 200 毫秒更新，超过两个周期就不能确认这侧空闲。
+  fresh = stamp > 0 and 0 <= parser._last_update_nanos - stamp < 400_000_000
+  return not fresh or values[f"Sod{side}_D_Stat"] != 2 or values[alert] != 0
 
 
 class CarState(CarStateBase, MadsCarState):
@@ -62,6 +72,9 @@ class CarState(CarStateBase, MadsCarState):
 
     # cruise state
     is_metric = cp.vl["INSTRUMENT_PANEL"]["METRIC_UNITS"] == 1 if not self.CP.flags & FordFlags.CANFD else False
+    if self.CP.carFingerprint == CAR.FORD_MONDEO_SPORT_CN_2025:
+      # 本车从仪表状态帧读取速度单位。
+      is_metric = cp.vl["Cluster_Info1_FD1"]["MetricActv_B_Actl"] == 1
     ret.cruiseState.speed = cp.vl["EngBrakeData"]["Veh_V_DsplyCcSet"] * (CV.KPH_TO_MS if is_metric else CV.MPH_TO_MS)
     ret.cruiseState.enabled = cp.vl["EngBrakeData"]["CcStat_D_Actl"] in (4, 5)
     ret.cruiseState.available = cp.vl["EngBrakeData"]["CcStat_D_Actl"] in (3, 4, 5)
@@ -101,7 +114,10 @@ class CarState(CarStateBase, MadsCarState):
     ret.seatbeltUnlatched = cp.vl["RCMStatusMessage2_FD1"]["FirstRowBuckleDriver"] == 2
 
     # blindspot sensors
-    if self.CP.enableBsm:
+    if self.CP.carFingerprint == CAR.FORD_MONDEO_SPORT_CN_2025:
+      ret.leftBlindspot = not self.CP.enableBsm or mondeo_blindspot_blocked(cp_cam, "Left")
+      ret.rightBlindspot = not self.CP.enableBsm or mondeo_blindspot_blocked(cp_cam, "Right")
+    elif self.CP.enableBsm:
       cp_bsm = cp_cam if self.CP.flags & FordFlags.CANFD else cp
       ret.leftBlindspot = cp_bsm.vl["Side_Detect_L_Stat"]["SodDetctLeft_D_Stat"] != 0
       ret.rightBlindspot = cp_bsm.vl["Side_Detect_R_Stat"]["SodDetctRight_D_Stat"] != 0

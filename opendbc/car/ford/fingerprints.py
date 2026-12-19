@@ -5,6 +5,12 @@ from opendbc.car.ford.values import CAR
 Ecu = CarParams.Ecu
 
 FW_VERSIONS = {
+  CAR.FORD_MONDEO_SPORT_CN_2025: {
+    (Ecu.eps, 0x730, None): [b'LJ9C-14D003-EB\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.abs, 0x760, None): [b'PX6C-2D053-ME\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.fwdCamera, 0x706, None): [b'RJ6T-14H102-BAE\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+    (Ecu.fwdRadar, 0x764, None): [b'ML3T-14D049-AL\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'],
+  },
   CAR.FORD_BRONCO_SPORT_MK1: {
     (Ecu.eps, 0x730, None): [
       b'LX6C-14D003-AH\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00',

@@ -4,6 +4,7 @@ from natsort import natsorted
 
 from opendbc.car.common.basedir import BASEDIR
 from opendbc.car.docs import get_all_footnotes, get_params_for_docs
+from opendbc.car.ford.values import CAR as FORD
 from opendbc.car.values import PLATFORMS
 
 CAR_LIST_JSON_OUT = os.path.join(BASEDIR, "../", "sunnypilot", "car", "car_list.json")
@@ -21,7 +22,8 @@ def build_sorted_car_list(platforms, footnotes) -> dict[str, dict[str, list[str]
     car_docs = platform.config.get_all_docs()
     CP, CP_SP = get_params_for_docs(platform)
 
-    if CP.dashcamOnly or not len(car_docs):
+    # 蒙迪欧需要实车相机报文，空指纹仅用于生成菜单。
+    if not car_docs or (CP.dashcamOnly and platform != FORD.FORD_MONDEO_SPORT_CN_2025):
       continue
 
     # A platform can include multiple car models

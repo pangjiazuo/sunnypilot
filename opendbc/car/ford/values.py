@@ -45,6 +45,7 @@ class CarControllerParams:
 
 
 class FordSafetyFlags(IntFlag):
+  MONDEO_RX = 4
   LONG_CONTROL = 1
   CANFD = 2
 
@@ -125,6 +126,10 @@ class FordF150LightningPlatform(FordCANFDPlatformConfig):
 
 
 class CAR(Platforms):
+  # 只读回放，质量暂估，转向比按低速弯道日志估算。
+  FORD_MONDEO_SPORT_CN_2025 = FordCANFDPlatformConfig(
+    [FordCarDocs("Ford Mondeo Sport 2025", "China, stock ACC")], CarSpecs(mass=1700, wheelbase=2.945, steerRatio=15.9),
+  )
   FORD_BRONCO_SPORT_MK1 = FordPlatformConfig(
     [FordCarDocs("Ford Bronco Sport 2021-24")],
     CarSpecs(mass=1625, wheelbase=2.67, steerRatio=17.7),

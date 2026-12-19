@@ -682,6 +682,16 @@
     ],
     "package": "Co-Pilot360 Assist"
   },
+  "Ford Mondeo Sport 2025": {
+    "platform": "FORD_MONDEO_SPORT_CN_2025",
+    "make": "Ford",
+    "brand": "ford",
+    "model": "Mondeo Sport",
+    "year": [
+      "2025"
+    ],
+    "package": "China, stock ACC"
+  },
   "Ford Mustang Mach-E 2021-24": {
     "platform": "FORD_MUSTANG_MACH_E_MK1",
     "make": "Ford",

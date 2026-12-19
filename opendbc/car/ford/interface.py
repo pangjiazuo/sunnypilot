@@ -6,7 +6,7 @@ from opendbc.car.ford.carcontroller import CarController
 from opendbc.car.ford.carstate import CarState
 from opendbc.car.ford.fordcan import CanBus
 from opendbc.car.ford.radar_interface import RadarInterface
-from opendbc.car.ford.values import CarControllerParams, DBC, Ecu, FordFlags, RADAR, FordSafetyFlags
+from opendbc.car.ford.values import CAR, CarControllerParams, DBC, Ecu, FordFlags, RADAR, FordSafetyFlags
 from opendbc.car.interfaces import CarInterfaceBase
 
 TransmissionType = structs.CarParams.TransmissionType
@@ -16,6 +16,9 @@ class CarInterface(CarInterfaceBase):
   CarState = CarState
   CarController = CarController
   RadarInterface = RadarInterface
+
+  def __init__(self, CP, CP_SP):
+    super().__init__(CP, CP_SP)
 
   @staticmethod
   def get_pid_accel_limits(CP, CP_SP, current_speed, cruise_speed):
@@ -44,6 +47,19 @@ class CarInterface(CarInterfaceBase):
       ret.radarDelay = 0.06
 
     CAN = CanBus(fingerprint=fingerprint)
+    if candidate == CAR.FORD_MONDEO_SPORT_CN_2025:
+      # 每个 Panda 都禁止输出，只解析车辆状态。
+      ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.noOutput) for _ in range(CAN.main // 4 + 1)]
+      ret.dashcamOnly = True
+      ret.enableBsm = all(fingerprint[CAN.camera].get(addr) == 8 for addr in (0x3A6, 0x3A7))
+      ret.autoResumeSng = False
+      ret.transmissionType = TransmissionType.automatic
+      # 台架候选只接受已验证的单 Panda 布局和原厂纵向配置。
+      if CAN.main == 0 and not alpha_long and fingerprint[CAN.camera].get(0x3d6) == 8 and fingerprint[CAN.camera].get(0x186) == 8:
+        ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.ford, int(FordSafetyFlags.CANFD | FordSafetyFlags.MONDEO_RX))]
+        ret.dashcamOnly = False
+      return ret
+
     cfgs = [get_safety_config(structs.CarParams.SafetyModel.ford)]
     if CAN.main >= 4:
       cfgs.insert(0, get_safety_config(structs.CarParams.SafetyModel.noOutput))

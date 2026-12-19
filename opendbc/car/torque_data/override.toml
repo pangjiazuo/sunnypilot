@@ -1,4 +1,6 @@
 legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
+# 文档沿用福特车型参考值，本车助力极限尚未实测。
+"FORD_MONDEO_SPORT_CN_2025" = [nan, 1.5, nan]
 ### angle control
 # Nissan appears to have torque
 "NISSAN_XTRAIL" = [nan, 1.5, nan]
