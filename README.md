@@ -4,4 +4,6 @@
 
 安装时，仓库填 `pangjiazuo/sunnypilot`，分支填 `mondeo-sport-cn-2025`。装好以后，在车型列表里选 **Ford Mondeo Sport 2025** 就行。
 
-**仅供研究使用，请勿在公共道路上使用。**
+## 声明
+
+仅供研究使用，请勿在公共道路上使用。
