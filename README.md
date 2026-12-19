@@ -1,3 +1,16 @@
+# 福特蒙迪欧运动版 2025｜车友安装说明
+
+如果你开的是 **2025 款中国版福特蒙迪欧运动版**，想装这套适配，选这个分支就对了。
+
+1. 安装时，仓库选 `pangjiazuo/sunnypilot`，分支选 `mondeo-sport-cn-2025`。
+2. 装好后，打开设备上的车型列表，选 **Ford Mondeo Sport 2025**。车型参数已经放好了，不用自己填。
+
+这套分工很简单：**openpilot 帮你打方向，跟车时的加速和刹车由原车 ACC 负责。** 车主用一加 6T、红色 Panda 和福特 Q4 线束在自己的车上试过。换成别的设备，能不能从头装好就用，目前还没验证。
+
+如果看到另一个叫 `mondeo-opendbc` 的分支，那是这个版本自动用到的车型文件，不用再装一遍。下面保留了 sunnypilot 的原项目介绍。
+
+---
+
 ![](https://user-images.githubusercontent.com/47793918/233812617-beab2e71-57b9-479e-8bff-c3931347ca40.png)
 
 ## 🌞 What is sunnypilot?
