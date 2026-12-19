@@ -17,6 +17,10 @@
 | 方向控制和安全检查 | 方向控制沿用福特的 [carcontroller.py](./opendbc/car/ford/carcontroller.py)。蒙迪欧车速报文的计数规则在 [ford.h](./opendbc/safety/modes/ford.h) 里，Panda 用它校验收到的数据。 |
 | 设置里的车型名字 | [car_list.json](./opendbc/sunnypilot/car/car_list.json) 里能找到 `Ford Mondeo Sport 2025`；[platform_list.py](./opendbc/sunnypilot/car/platform_list.py) 负责生成这份列表。 |
 
+## 适配其他车型参考
+
+如果想适配其他车型，可参考[这份ai适配文档](./vehicle-porting-guide.md)。
+
 ## 声明
 
 仅供研究使用，请勿在公共道路上使用。
