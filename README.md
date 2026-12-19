@@ -1,3 +1,13 @@
+# 蒙迪欧运动版 2025｜车型文件
+
+**来装车的朋友，去这里：[蒙迪欧安装分支和说明](https://github.com/pangjiazuo/sunnypilot/tree/mondeo-sport-cn-2025#readme)。**
+
+这个分支放的是设备识别这款车、读取车速和盲区状态，以及 Panda 做安全检查时用到的代码。安装分支会自动引用它，车友不用单独下载，也不用手动复制文件。
+
+如果你想看这款车具体改了哪些代码，可以从这里看起。下面是 opendbc 的原项目介绍。
+
+---
+
 <div align="center" style="text-align: center;">
 
 <h1>opendbc</h1>
