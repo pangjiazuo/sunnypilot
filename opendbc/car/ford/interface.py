@@ -17,8 +17,7 @@ class CarInterface(CarInterfaceBase):
   CarController = CarController
   RadarInterface = RadarInterface
 
-  def __init__(self, CP, CP_SP):
-    super().__init__(CP, CP_SP)
+  DRIVABLE_GEARS = (structs.CarState.GearShifter.low, structs.CarState.GearShifter.manumatic)
 
   @staticmethod
   def get_pid_accel_limits(CP, CP_SP, current_speed, cruise_speed):
@@ -51,7 +50,8 @@ class CarInterface(CarInterfaceBase):
       # 每个 Panda 都禁止输出，只解析车辆状态。
       ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.noOutput) for _ in range(CAN.main // 4 + 1)]
       ret.dashcamOnly = True
-      ret.enableBsm = all(fingerprint[CAN.camera].get(addr) == 8 for addr in (0x3A6, 0x3A7))
+      if all(fingerprint[CAN.camera].get(addr) == 8 for addr in (0x3A6, 0x3A7)):
+        ret.flags |= FordFlags.HAS_BSM.value
       ret.autoResumeSng = False
       ret.transmissionType = TransmissionType.automatic
       # 台架候选只接受已验证的单 Panda 布局和原厂纵向配置。
@@ -104,7 +104,8 @@ class CarInterface(CarInterfaceBase):
 
     # BSM: Side_Detect_L_Stat, Side_Detect_R_Stat
     # TODO: detect bsm in car_fw?
-    ret.enableBsm = 0x3A6 in fingerprint[CAN.main] and 0x3A7 in fingerprint[CAN.main]
+    if 0x3A6 in fingerprint[CAN.main] and 0x3A7 in fingerprint[CAN.main]:
+      ret.flags |= FordFlags.HAS_BSM.value
 
     # LCA can steer down to zero
     ret.minSteerSpeed = 0.

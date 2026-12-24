@@ -1,4 +1,5 @@
 from opendbc.can import CANDefine, CANParser
+from opendbc.can.parser import MAX_BAD_COUNTER, MessageState
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.ford.fordcan import CanBus
@@ -10,6 +11,15 @@ from opendbc.sunnypilot.car.ford.mads import MadsCarState
 ButtonType = structs.CarState.ButtonEvent.Type
 GearShifter = structs.CarState.GearShifter
 TransmissionType = structs.CarParams.TransmissionType
+
+
+class MondeoSpeedState(MessageState):
+  def update_counter(self, cur_count: int, max_counter: int) -> bool:
+    # 与 Panda 相同，0x415 只接受偶数计数。校验和仍按原始四位计数计算。
+    if cur_count & 1:
+      self.counter_fail = MAX_BAD_COUNTER
+      return False
+    return super().update_counter(cur_count >> 1, max_counter >> 1)
 
 
 def mondeo_blindspot_blocked(parser, side):
@@ -54,7 +64,6 @@ class CarState(CarStateBase, MadsCarState):
     ret.gasPressed = cp.vl["EngVehicleSpThrottle"]["ApedPos_Pc_ActlArb"] / 100. > 1e-6
 
     # brake pedal
-    ret.brake = cp.vl["BrakeSnData_4"]["BrkTot_Tq_Actl"] / 32756.  # torque in Nm
     ret.brakePressed = cp.vl["EngBrakeData"]["BpedDrvAppl_D_Actl"] == 2
     ret.parkingBrake = cp.vl["DesiredTorqBrk"]["PrkBrkStatus"] in (1, 2)
 
@@ -65,6 +74,8 @@ class CarState(CarStateBase, MadsCarState):
     ret.steerFaultTemporary = cp.vl["EPAS_INFO"]["EPAS_Failure"] == 1
     ret.steerFaultPermanent = cp.vl["EPAS_INFO"]["EPAS_Failure"] in (2, 3)
     ret.espDisabled = cp.vl["Cluster_Info1_FD1"]["DrvSlipCtlMde_D_Rq"] != 0  # 0 is default mode
+    # the PSCM stops lane assist (LaActAvail_D_Actl -> 0) when ABS is active
+    ret.espActive = bool(cp.vl["DesiredTorqBrk"]["AbsActv_B_Actl"])
 
     if self.CP.flags & FordFlags.CANFD:
       # this signal is always 0 on non-CAN FD cars
@@ -115,9 +126,10 @@ class CarState(CarStateBase, MadsCarState):
 
     # blindspot sensors
     if self.CP.carFingerprint == CAR.FORD_MONDEO_SPORT_CN_2025:
-      ret.leftBlindspot = not self.CP.enableBsm or mondeo_blindspot_blocked(cp_cam, "Left")
-      ret.rightBlindspot = not self.CP.enableBsm or mondeo_blindspot_blocked(cp_cam, "Right")
-    elif self.CP.enableBsm:
+      has_bsm = bool(self.CP.flags & FordFlags.HAS_BSM)
+      ret.leftBlindspot = not has_bsm or mondeo_blindspot_blocked(cp_cam, "Left")
+      ret.rightBlindspot = not has_bsm or mondeo_blindspot_blocked(cp_cam, "Right")
+    elif self.CP.flags & FordFlags.HAS_BSM:
       cp_bsm = cp_cam if self.CP.flags & FordFlags.CANFD else cp
       ret.leftBlindspot = cp_bsm.vl["Side_Detect_L_Stat"]["SodDetctLeft_D_Stat"] != 0
       ret.rightBlindspot = cp_bsm.vl["Side_Detect_R_Stat"]["SodDetctRight_D_Stat"] != 0
@@ -138,7 +150,10 @@ class CarState(CarStateBase, MadsCarState):
 
   @staticmethod
   def get_can_parsers(CP, CP_SP):
-    return {
-      Bus.pt: CANParser(DBC[CP.carFingerprint][Bus.pt], [], CanBus(CP).main),
-      Bus.cam: CANParser(DBC[CP.carFingerprint][Bus.pt], [], CanBus(CP).camera),
-    }
+    dbc = DBC[CP.carFingerprint][Bus.pt]
+    buses = CanBus(CP)
+    mondeo = CP.carFingerprint == CAR.FORD_MONDEO_SPORT_CN_2025
+    pt = CANParser(dbc, [("BrakeSysFeatures", 50)] if mondeo else [], buses.main)
+    if mondeo:
+      pt.message_states[0x415] = MondeoSpeedState(**vars(pt.message_states[0x415]))
+    return {Bus.pt: pt, Bus.cam: CANParser(dbc, [], buses.camera)}
