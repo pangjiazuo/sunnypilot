@@ -10,7 +10,7 @@
 ## 想看代码，从哪里找？
 
 - **看车型适配**：点进 [opendbc_repo](./opendbc_repo)，就是安装分支实际用的那一版车型代码。想按文件找，可以先看[蒙迪欧车型文件说明](https://github.com/pangjiazuo/sunnypilot/tree/mondeo-opendbc#readme)。
-- **看 Panda 固件**：[panda](./panda) 里是固件源码；设备启动后怎么检查固件、什么时候刷写，看 [pandad.py](./selfdrive/pandad/pandad.py)。
+- **看 Panda 固件**：[panda](./panda) 里是固件源码；设备启动后怎么检查固件、什么时候刷写，看 [pandad.py](./openpilot/selfdrive/pandad/pandad.py)。
 
 ## 声明
 
